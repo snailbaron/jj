@@ -1,0 +1,3 @@
+"""Generic BUILD.bazel file for non-Bazel external repositories."""
+
+exports_files(glob(["**"]))
