@@ -1,0 +1,11 @@
+load("@rules_go//docs/go/core:rules.bzl", "go_library")
+
+go_library(
+    name = "dtd",
+    srcs = glob(
+        ["*.go"],
+        ["*_test.go"],
+    ),
+    importpath = "github.com/snailbaron/jj/internal/dtd",
+    visibility = ["//visibility:public"],
+)
