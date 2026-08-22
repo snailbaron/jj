@@ -1,55 +1,61 @@
 package kanjidic
 
 import (
+	"bufio"
 	"fmt"
-	"strconv"
-	"strings"
+	"io"
+	"iter"
+	"os"
+
+	"golang.org/x/text/encoding/japanese"
 )
 
-func parseHex(s string) (int, error) {
-	x, err := strconv.ParseInt(s, 16, 0)
-	if err != nil {
-		return 0, err
-	}
-	return int(x), nil
+type KanjidicReader struct {
+	file   *os.File
+	reader io.Reader
+	err    error
 }
 
-type Record struct {
-	Kanji string
-
-	// JIS ku-ten coding
-	JISKuTen int
-
-	CodePoint rune
-}
-
-func ParseRecord(s string) (*Record, error) {
-	fs := strings.Fields()
-	if len(fs) < 2 {
-		return nil, fmt.Errorf(
-			"record must contain at least 2 fields, got %q", s)
-	}
-
+func OpenKanjidic(filename string) (*KanjidicReader, error) {
 	var err error
+	result := &KanjidicReader{}
 
-	r := Record{}
-	r.Kanji = fs[0]
-	r.JISKuTen, err = strconv.ParseInt(fs[1], 16, 0)
+	result.file, err = os.Open(filename)
+	if err != nil {
+		return nil, err
+	}
 
-	for _, f := range fs[2:] {
-		switch f[0] {
+	result.reader = japanese.EUCJP.NewDecoder().Reader(result.file)
 
-		// Unicode code-point
-		case 'U':
-			n, err := strconv.ParseInt(f[1:], 16, 32)
-			if err != nil {
-				return nil, err
+	return result, nil
+}
+
+func (r *KanjidicReader) Close() error {
+	return r.file.Close()
+}
+
+func (r *KanjidicReader) Err() error {
+	if r.err == io.EOF {
+		return nil
+	}
+	return r.err
+}
+
+func (r *KanjidicReader) Entries() iter.Seq[*Character] {
+	return func(yield func(*Character) bool) {
+		scanner := bufio.NewScanner(r.reader)
+		for scanner.Scan() {
+			line := scanner.Text()
+
+			var char *Character
+			char, r.err = parseKanjidicLine(line)
+			if r.err != nil || !yield(char) {
+				return
 			}
-			r.CodePoint = rune(n)
-
-		// Classical radical, the one indicated in the JIS漢字字典 (日本規格協会)
-		case 'B':
-
 		}
 	}
+}
+
+func parseKanjidicLine(line string) (*Character, error) {
+	return nil, fmt.Errorf("TODO")
 }

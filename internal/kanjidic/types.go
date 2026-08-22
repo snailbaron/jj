@@ -1,6 +1,7 @@
-package kanjidic2
+package kanjidic
 
 import (
+	"encoding/xml"
 	"fmt"
 	"strconv"
 	"strings"
@@ -14,15 +15,10 @@ func (n *Number) UnmarshalText(text []byte) (err error) {
 	return err
 }
 
-type Dictionary struct {
-	XMLName string `xml:"kanjidic2"`
-
-	Header     Header      `xml:"header"`
-	Characters []Character `xml:"character"`
-}
-
 // Header contains identification information about the version of the file.
 type Header struct {
+	XMLName string `xml:"header"`
+
 	// FileVersion denotes the version of kanjidic2 structure, as more than one
 	// version may exist.
 	FileVersion int `xml:"file_version"`
@@ -70,26 +66,76 @@ func (d *Date) UnmarshalText(text []byte) (err error) {
 }
 
 type Character struct {
+	XMLName string `xml:"character"`
+
 	// The character itself in UTF8 coding.
 	Literal string `xml:"literal"`
 
 	// The codepoint element states the code of the character in the various
 	// character set standards.
-	Codepoint Codepoint `xml:"codepoint"`
+	Codepoints []CPValue `xml:"codepoint>cp_value"`
 
-	Radical        Radical         `xml:"radical"`
-	Misc           Misc            `xml:"misc"`
-	DicNumber      *DicNumber      `xml:"dic_number"`
-	QueryCode      *QueryCode      `xml:"query_code"`
-	ReadingMeaning *ReadingMeaning `xml:"reading_meaning"`
-}
+	Radicals []RadValue `xml:"radical>rad_value"`
 
-// The codepoint element states the code of the character in the various
-// character set standards.
-type Codepoint struct {
-	// The cp_value contains the codepoint of the character in a particular
-	// standard. The standard will be identified in the cp_type attribute.
-	CPValues []CPValue `xml:"cp_value"`
+	// The kanji grade level. 1 through 6 indicates a Kyouiku kanji and the
+	// grade in which the kanji is taught in Japanese schools. 8 indicates it
+	// is one of the remaining Jouyou Kanji to be learned in junior high
+	// school. 9 indicates it is a Jinmeiyou (for use in names) kanji which in
+	// addition to the Jouyou kanji are approved for use in family name
+	// registers and other official documents. 10 also indicates a Jinmeiyou
+	// kanji which is a variant of a Jouyou kanji. [G]
+	Grade Grade `xml:"misc>grade"`
+
+	// The stroke count of the kanji, including the radical. If more than one,
+	// the first is considered the accepted count, while subsequent ones are
+	// common miscounts. (See Appendix E. of the KANJIDIC documentation for
+	// some of the rules applied when counting strokes in some of the
+	// radicals.) [S]
+	StrokeCounts []int `xml:"misc>stroke_count"`
+
+	// Either a cross-reference code to another kanji, usually regarded as a
+	// variant, or an alternative indexing code for the current kanji. The type
+	// of variant is given in the var_type attribute.
+	Variants []Variant `xml:"misc>variant"`
+
+	// A frequency-of-use ranking. The 2,500 most-used characters have a
+	// ranking; those characters that lack this field are not ranked. The
+	// frequency is a number from 1 to 2,500 that expresses the relative
+	// frequency of occurrence of a character in modern Japanese. This is based
+	// on a survey in newspapers, so it is biassed towards kanji used in
+	// newspaper articles. The discrimination between the less frequently used
+	// kanji is not strong. (Actually there are 2,501 kanji ranked as there was
+	// a tie.)
+	Freq int `xml:"misc>freq"`
+
+	// When the kanji is itself a radical and has a name, this element contains
+	// the name (in hiragana.) [T2]
+	RadNames []string `xml:"misc>rad_name"`
+
+	// The (former) Japanese Language Proficiency test level for this kanji.
+	// Values range from 1 (most advanced) to 4 (most elementary). This field
+	// does not appear for kanji that were not required for any JLPT level.
+	// Note that the JLPT test levels changed in 2010, with a new 5-level
+	// system (N1 to N5) being introduced. No official kanji lists are
+	// available for the new levels. The new levels are regarded as being
+	// similar to the old levels except that the old level 2 is now divided
+	// between N2 and N3.
+	JLPT int `xml:"misc>jlpt"`
+
+	// This element contains the index numbers and similar unstructured
+	// information such as page numbers in a number of published dictionaries,
+	// and instructional books on kanji.
+	DicRefs []DicRef `xml:"dic_number>dic_ref"`
+
+	// These codes contain information relating to the glyph, and can be used
+	// for finding a required kanji. The type of code is defined by the qc_type
+	// attribute.
+	QueryCodes []QCode `xml:"query_code>q_code"`
+
+	ReadingMeaningGroups []RMGroup `xml:"reading_meaning>rmgroup"`
+
+	// Japanese readings that are now only associated with names.
+	Nanoris []string `xml:"reading_meaning>nanori"`
 }
 
 // The cp_value contains the codepoint of the character in a particular
@@ -113,10 +159,6 @@ const (
 	CPTypeUCS CPType = "ucs"
 )
 
-type Radical struct {
-	RadValues []RadValue `xml:"rad_value"`
-}
-
 // The radical number, in the range 1 to 214. The particular classification
 // type is stated in the rad_type attribute.
 type RadValue struct {
@@ -132,50 +174,6 @@ type RadValue struct {
 }
 
 type Misc struct {
-	// The kanji grade level. 1 through 6 indicates a Kyouiku kanji and the
-	// grade in which the kanji is taught in Japanese schools. 8 indicates it
-	// is one of the remaining Jouyou Kanji to be learned in junior high
-	// school. 9 indicates it is a Jinmeiyou (for use in names) kanji which in
-	// addition to the Jouyou kanji are approved for use in family name
-	// registers and other official documents. 10 also indicates a Jinmeiyou
-	// kanji which is a variant of a Jouyou kanji. [G]
-	Grade *Grade `xml:"grade"`
-
-	// The stroke count of the kanji, including the radical. If more than one,
-	// the first is considered the accepted count, while subsequent ones are
-	// common miscounts. (See Appendix E. of the KANJIDIC documentation for
-	// some of the rules applied when counting strokes in some of the
-	// radicals.) [S]
-	StrokeCounts []int `xml:"stroke_count"`
-
-	// Either a cross-reference code to another kanji, usually regarded as a
-	// variant, or an alternative indexing code for the current kanji. The type
-	// of variant is given in the var_type attribute.
-	Variants []Variant `xml:"variant"`
-
-	// A frequency-of-use ranking. The 2,500 most-used characters have a
-	// ranking; those characters that lack this field are not ranked. The
-	// frequency is a number from 1 to 2,500 that expresses the relative
-	// frequency of occurrence of a character in modern Japanese. This is based
-	// on a survey in newspapers, so it is biassed towards kanji used in
-	// newspaper articles. The discrimination between the less frequently used
-	// kanji is not strong. (Actually there are 2,501 kanji ranked as there was
-	// a tie.)
-	Freq *int `xml:"freq"`
-
-	// When the kanji is itself a radical and has a name, this element contains
-	// the name (in hiragana.) [T2]
-	RadNames []string `xml:"rad_name"`
-
-	// The (former) Japanese Language Proficiency test level for this kanji.
-	// Values range from 1 (most advanced) to 4 (most elementary). This field
-	// does not appear for kanji that were not required for any JLPT level.
-	// Note that the JLPT test levels changed in 2010, with a new 5-level
-	// system (N1 to N5) being introduced. No official kanji lists are
-	// available for the new levels. The new levels are regarded as being
-	// similar to the old levels except that the old level 2 is now divided
-	// between N2 and N3.
-	JLPT *int `xml:"jlpt"`
 }
 
 // Grade is the kanji grade level. 1 through 6 indicates a Kyouiku kanji and
@@ -198,6 +196,25 @@ const (
 	GradeJinmeiyou              Grade = 9
 	GradeJinmeiyouJouyouVariant Grade = 10
 )
+
+func (g Grade) String() string {
+	x := int(g)
+
+	switch g {
+	case GradeJuniorHighSchool:
+		return "high school"
+	case GradeJinmeiyou:
+		return "jinmeiyou"
+	case GradeJinmeiyouJouyouVariant:
+		return "jinmeiyou variant"
+	}
+
+	if g >= 1 && g <= 6 {
+		return fmt.Sprintf("grade %d", x)
+	}
+
+	return strconv.Itoa(x)
+}
 
 // Either a cross-reference code to another kanji, usually regarded as a
 // variant, or an alternative indexing code for the current kanji. The type of
@@ -244,13 +261,6 @@ const (
 	VarTypeUCS VarType = "ucs"
 )
 
-// This element contains the index numbers and similar unstructured information
-// such as page numbers in a number of published dictionaries, and
-// instructional books on kanji.
-type DicNumber struct {
-	DicRefs []DicRef `xml:"dic_ref"`
-}
-
 // Each dic_ref contains an index number. The particular dictionary, etc. is
 // defined by the dr_type attribute.
 type DicRef struct {
@@ -266,7 +276,7 @@ type DicRef struct {
 	// [DicRefTypeMorohashi].
 	MPage int `xml:"m_page,attr"`
 
-	IndexNumber Number `xml:",chardata"`
+	IndexNumber string `xml:",chardata"`
 }
 
 // DicRefType defines the dictionary or reference book, etc. to which dic_ref
@@ -357,13 +367,6 @@ const (
 	DicRefTypeManiette DicRefType = "maniette"
 )
 
-// These codes contain information relating to the glyph, and can be used for
-// finding a required kanji. The type of code is defined by the qc_type
-// attribute.
-type QueryCode struct {
-	QCodes []QCode `xml:"q_code"`
-}
-
 // The q_code contains the actual query-code value, according to the qc_type
 // attribute.
 type QCode struct {
@@ -432,13 +435,6 @@ const (
 // several languages. The readings and meanings are grouped to enable the
 // handling of the situation where the meaning is differentiated by reading.
 // [T1]
-type ReadingMeaning struct {
-	Groups  []RMGroup `xml:"rmgroup"`
-
-	// Japanese readings that are now only associated with names.
-	Nanoris []string  `xml:"nanori"`
-}
-
 type RMGroup struct {
 	Readings []Reading `xml:"reading"`
 	Meanings []Meaning `xml:"meaning"`
@@ -451,7 +447,7 @@ type Reading struct {
 
 	// OnType, if present, indicates the type of on-reading. Currently not
 	// used.
-	OnType *OnType `xml:"on_type,attr"`
+	OnType OnType `xml:"on_type,attr"`
 
 	// r_status, if present, will indicate with a value of "jy" whether the
 	// reading is approved for a "Jouyou kanji". (The r_status attribute is not
@@ -520,4 +516,10 @@ type Meaning struct {
 	Lang string `xml:"m_lang,attr"`
 
 	Text string `xml:",chardata"`
+}
+
+func (m *Meaning) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+	m.Lang = "en"
+	type raw Meaning
+	return d.DecodeElement((*raw)(m), &start)
 }
