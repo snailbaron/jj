@@ -1,0 +1,10 @@
+load("@rules_go//docs/go/core:rules.bzl", "go_binary")
+
+go_binary(
+    name = "jmnedict",
+    srcs = glob(
+        ["*.go"],
+        ["*_test.go"],
+    ),
+    deps = ["//internal/jmnedict"],
+)
