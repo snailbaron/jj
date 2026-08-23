@@ -1,10 +1,10 @@
 load("@rules_go//docs/go/core:rules.bzl", "go_binary")
 
 go_binary(
-    name = "kanjidic",
+    name = "kanjidic2",
     srcs = glob(
         ["*.go"],
         ["*_test.go"],
     ),
-    deps = ["//internal/kanjidic"],
+    deps = ["//internal/kanjidic2"],
 )

@@ -1,4 +1,4 @@
-package kanjidic
+package kanjidic2
 
 import (
 	"encoding/xml"
@@ -8,7 +8,7 @@ import (
 	"os"
 )
 
-type Kanjidic2Reader struct {
+type Dictionary struct {
 	file    *os.File
 	decoder *xml.Decoder
 	err     error
@@ -18,9 +18,9 @@ type Kanjidic2Reader struct {
 	DateOfCreation  Date
 }
 
-func OpenKanjidic2(filename string) (*Kanjidic2Reader, error) {
+func Open(filename string) (*Dictionary, error) {
 	var err error
-	result := &Kanjidic2Reader{}
+	result := &Dictionary{}
 
 	result.file, err = os.Open(filename)
 	if err != nil {
@@ -58,18 +58,18 @@ func OpenKanjidic2(filename string) (*Kanjidic2Reader, error) {
 	return result, nil
 }
 
-func (r *Kanjidic2Reader) Close() error {
+func (r *Dictionary) Close() error {
 	return r.file.Close()
 }
 
-func (r *Kanjidic2Reader) Err() error {
+func (r *Dictionary) Err() error {
 	if r.err == io.EOF {
 		return nil
 	}
 	return r.err
 }
 
-func (r *Kanjidic2Reader) Entries() iter.Seq[*Character] {
+func (r *Dictionary) Entries() iter.Seq[*Character] {
 	return func(yield func(*Character) bool) {
 		for {
 			var c Character

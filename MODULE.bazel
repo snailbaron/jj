@@ -1,15 +1,10 @@
 module(name = "jj")
 
-bazel_dep(name = "gazelle", version = "0.53.0")
 bazel_dep(name = "rules_go", version = "0.63.0")
 
 go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
 go_sdk.from_file(go_mod = "//:go.mod")
 go_sdk.nogo(nogo = "//dev:nogo")
-
-go_deps = use_extension("@gazelle//:extensions.bzl", "go_deps")
-go_deps.from_file(go_mod = "//:go.mod")
-use_repo(go_deps, "org_golang_x_text")
 
 bazel_dep(name = "bazel_env.bzl", version = "0.8.0", dev_dependency = True)
 

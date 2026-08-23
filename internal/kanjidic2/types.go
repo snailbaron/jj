@@ -1,4 +1,4 @@
-package kanjidic
+package kanjidic2
 
 import (
 	"encoding/xml"
@@ -163,18 +163,28 @@ const (
 // type is stated in the rad_type attribute.
 type RadValue struct {
 	// The rad_type attribute states the type of radical classification.
-	// 	- classical - based on the system first used in the KangXi Zidian.
-	// 	- The Shibano "JIS Kanwa Jiten" is used as the reference source.
+	// 	- classical - based on the system first used in the KangXi Zidian. The
+	// 	  Shibano "JIS Kanwa Jiten" is used as the reference source.
 	// 	- nelson_c - as used in the Nelson "Modern Japanese-English
 	// 	- Character Dictionary" (i.e. the Classic, not the New Nelson).
 	// 	- This will only be used where Nelson reclassified the kanji.
-	RadType string `xml:"rad_type,attr"`
+	RadType RadType `xml:"rad_type,attr"`
 
 	Number Number `xml:",chardata"`
 }
 
-type Misc struct {
-}
+type RadType string
+
+const (
+	// Based on the system first used in the KangXi Zidian. The Shibano "JIS
+	// Kanwa Jiten" is used as the reference source.
+	RadTypeClassical RadType = "classical"
+
+	// As used in the Nelson "Modern Japanese-English Character Dictionary"
+	// (i.e. the Classic, not the New Nelson). This will only be used where
+	// Nelson reclassified the kanji.
+	RadTypeNelsonC RadType = "nelson_c"
+)
 
 // Grade is the kanji grade level. 1 through 6 indicates a Kyouiku kanji and
 // the grade in which the kanji is taught in Japanese schools. 8 indicates it

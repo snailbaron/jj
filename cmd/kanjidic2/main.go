@@ -6,10 +6,10 @@ import (
 	"log"
 	"os"
 
-	"github.com/snailbaron/jj/internal/kanjidic"
+	"github.com/snailbaron/jj/internal/kanjidic2"
 )
 
-func printCharacter(c *kanjidic.Character) {
+func printCharacter(c *kanjidic2.Character) {
 	fmt.Printf("%s\n", c.Literal)
 
 	if len(c.Codepoints) > 0 {
@@ -119,7 +119,7 @@ func printCharacter(c *kanjidic.Character) {
 func main() {
 	flag.Usage = func() {
 		fmt.Fprintf(flag.CommandLine.Output(),
-			`usage: kanjidic -i file
+			`usage: kanjidic2 -i file
 
 options:
 `)
@@ -133,7 +133,7 @@ options:
 		os.Exit(2)
 	}
 
-	dic, err := kanjidic.Open(*inputFilePath)
+	dic, err := kanjidic2.Open(*inputFilePath)
 	if err != nil {
 		log.Fatal(err)
 	}

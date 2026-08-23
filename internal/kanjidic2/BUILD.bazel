@@ -1,12 +1,11 @@
 load("@rules_go//docs/go/core:rules.bzl", "go_library")
 
 go_library(
-    name = "kanjidic",
+    name = "kanjidic2",
     srcs = glob(
         ["*.go"],
         ["*_test.go"],
     ),
-    importpath = "github.com/snailbaron/jj/internal/kanjidic",
+    importpath = "github.com/snailbaron/jj/internal/kanjidic2",
     visibility = ["//visibility:public"],
-    deps = ["@org_golang_x_text//encoding/japanese"],
 )
